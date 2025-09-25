@@ -1,0 +1,65 @@
+use clap::Parser;
+use ego_vehicle_sensor_mock::stubbed_lane_invasion;
+use ego_vehicle_sensor_mock::{Args, SensorType, SensorUUri, SensorUpConfigFile};
+use std::fs;
+use std::thread;
+use up_rust::{UMessageBuilder, UPayloadFormat, UTransport};
+use up_transport_zenoh::UPTransportZenoh;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args = Args::parse();
+
+    let text = fs::read_to_string(&args.config)?;
+
+    let cfg: SensorUpConfigFile = serde_json5::from_str(&text)?;
+
+    let transport = UPTransportZenoh::builder("hpc")
+        .expect("authority not accepted!")
+        .build(/* ... building for now without configuration ... */)
+        .await
+        .expect("unable to build UPTransportZenoh");
+
+    let mut sensor_uuris: Vec<SensorUUri> = Vec::new();
+
+    println!("Loaded {} sensor(s):", cfg.sensors.len());
+    for s in &cfg.sensors {
+        sensor_uuris.push(s.into());
+
+        println!(
+            "- {} ({})",
+            s.role_name,
+            serde_json5::to_string(&s.sensor_type)?
+        );
+    }
+
+    println!("{:?}", sensor_uuris);
+
+    for s in &sensor_uuris {
+        match s.sensor_type {
+            SensorType::LaneInvasion => {
+                println!("lane invasion logic for role {}", s.role_name);
+                let uuri = s.uuri.clone();
+                let payload = stubbed_lane_invasion();
+                let payload_ser = serde_json::to_vec(&payload)
+                    .expect("Unable to serialize payload for lane invasion");
+                let umsg = UMessageBuilder::publish(uuri)
+                    .build_with_payload(payload_ser, UPayloadFormat::UPAYLOAD_FORMAT_JSON)
+                    .expect("Unable to create publish message for lane invasion");
+                transport
+                    .send(umsg)
+                    .await
+                    .expect("Failed to send message for lane invasion");
+            }
+            SensorType::Collision => {
+                println!("collision logic for role {}", s.role_name);
+            }
+            SensorType::ObstacleDetection => { /* ... */ }
+            SensorType::Image => { /* ... */ }
+            SensorType::RadarMeasurement => { /* ... */ }
+            SensorType::LidarMeasurement => { /* ... */ }
+        }
+    }
+
+    Ok(())
+}

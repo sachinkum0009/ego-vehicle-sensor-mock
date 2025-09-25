@@ -1,0 +1,116 @@
+use clap::Parser;
+use core::pin::Pin;
+use ego_vehicle_sensor_mock::stubbed_lane_invasion;
+use ego_vehicle_sensor_mock::{Args, SensorType, SensorUUri, SensorUpConfigFile};
+use serde::de::DeserializeOwned;
+use std::fs;
+use std::marker::PhantomData;
+use std::sync::Arc;
+use std::thread;
+use up_rust::{UListener, UMessage, UMessageBuilder, UPayloadFormat, UTransport};
+use up_transport_zenoh::UPTransportZenoh;
+use carla_data_serde::{LaneInvasionEventSerDe};
+
+struct SensorListener<T> {
+    msg_type: String,
+    _marker: PhantomData<fn() -> T>,
+}
+
+impl<T> SensorListener<T> {
+    pub fn new(msg_type: &str) -> Self {
+        Self {
+            msg_type: msg_type.to_string(),
+            _marker: PhantomData,
+        }
+    }
+}
+
+impl<T> UListener for SensorListener<T>
+where
+    T: DeserializeOwned + Send + 'static, // 'static implied by DeserializeOwned; Send is usually wise
+{
+    fn on_receive<'life0, 'async_trait>(
+        &'life0 self,
+        msg: UMessage,
+    ) -> Pin<Box<dyn Future<Output = ()> + Send + 'async_trait>>
+    where
+        Self: 'async_trait,
+        'life0: 'async_trait,
+    {
+        Box::pin(async move {
+            let Some(bytes) = msg.payload.as_deref() else {
+                return;
+            };
+            if bytes.is_empty() {
+                return;
+            }
+
+            match serde_json::from_slice::<T>(bytes) {
+                Ok(payload) => {
+                    // use `payload` here; avoid holding it across any `.await`
+                    let _ = &payload;
+                    println!("Deserialized just fine type: {}", self.msg_type);
+                }
+                Err(err) => {
+                    panic!("Unable to deserialize message of type: {}", self.msg_type);
+                }
+            }
+        })
+    }
+}
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args = Args::parse();
+
+    let text = fs::read_to_string(&args.config)?;
+
+    let cfg: SensorUpConfigFile = serde_json5::from_str(&text)?;
+
+    let transport = UPTransportZenoh::builder("hpc")
+        .expect("authority not accepted!")
+        .build(/* ... building for now without configuration ... */)
+        .await
+        .expect("unable to build UPTransportZenoh");
+
+    let mut sensor_uuris: Vec<SensorUUri> = Vec::new();
+
+    println!("Loaded {} sensor(s):", cfg.sensors.len());
+    for s in &cfg.sensors {
+        sensor_uuris.push(s.into());
+
+        println!(
+            "- {} ({})",
+            s.role_name,
+            serde_json5::to_string(&s.sensor_type)?
+        );
+    }
+
+    println!("{:?}", sensor_uuris);
+
+    let lane_invasion_listener: Arc<dyn UListener> = Arc::new(SensorListener::<LaneInvasionEventSerDe>::new("lane invasion"));
+
+    for s in &sensor_uuris {
+        match s.sensor_type {
+            SensorType::LaneInvasion => {
+                println!("lane invasion logic for role {}", s.role_name);
+                let uuri = s.uuri.clone();
+                transport
+                    .register_listener(&uuri, None, lane_invasion_listener.clone())
+                    .await
+                    .expect("Failed to send message for lane invasion");
+            }
+            SensorType::Collision => {
+                println!("collision logic for role {}", s.role_name);
+            }
+            SensorType::ObstacleDetection => { /* ... */ }
+            SensorType::Image => { /* ... */ }
+            SensorType::RadarMeasurement => { /* ... */ }
+            SensorType::LidarMeasurement => { /* ... */ }
+        }
+    }
+
+    thread::park();
+
+    Ok(())
+}
