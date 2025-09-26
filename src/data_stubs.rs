@@ -1,7 +1,8 @@
 use carla::road::element::{LaneMarking_Color, LaneMarking_LaneChange, LaneMarking_Type};
+use carla::sensor::data::Color;
 use carla_data_serde::{
-    ActorSerDe, CollisionEventSerDe, LaneInvasionEventSerDe, LaneMarkingSerDe,
-    ObstacleDetectionEventSerDe, Vector3DSerDe,
+    ActorSerDe, CollisionEventSerDe, ImageEventSerBorrowed, LaneInvasionEventSerDe,
+    LaneMarkingSerDe, ObstacleDetectionEventSerDe, Vector3DSerDe,
 };
 use nalgebra::{Isometry3, Translation3};
 
@@ -82,5 +83,63 @@ pub fn stubbed_obstacle_detection() -> ObstacleDetectionEventSerDe {
         actor,
         other_actor,
         distance: 40.0,
+    }
+}
+
+pub fn stubbed_image() -> ImageEventSerBorrowed<'static> {
+    const H: usize = 2;
+    const W: usize = 3;
+
+    // A tiny 2x3 RGBA test pattern stored in static memory.
+    // Using a 'static backing store lets us safely return an ArrayView2<'static, _>.
+    static PIXELS: [Color; H * W] = [
+        Color {
+            r: 255,
+            g: 0,
+            b: 0,
+            a: 255,
+        }, // red
+        Color {
+            r: 0,
+            g: 255,
+            b: 0,
+            a: 255,
+        }, // green
+        Color {
+            r: 0,
+            g: 0,
+            b: 255,
+            a: 255,
+        }, // blue
+        Color {
+            r: 255,
+            g: 255,
+            b: 0,
+            a: 255,
+        }, // yellow
+        Color {
+            r: 0,
+            g: 255,
+            b: 255,
+            a: 255,
+        }, // cyan
+        Color {
+            r: 255,
+            g: 0,
+            b: 255,
+            a: 255,
+        }, // magenta
+    ];
+
+    let view = ndarray::ArrayView2::from_shape((H, W), &PIXELS)
+        .expect("static PIXELS should match (H, W) shape");
+
+    ImageEventSerBorrowed {
+        height: H,
+        width: W,
+        len: PIXELS.len(),
+        is_empty: PIXELS.is_empty(),
+        fov_angle: 90.0,
+        array: view,
     }
 }
