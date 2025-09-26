@@ -1,15 +1,14 @@
+use carla_data_serde::{CollisionEventSerDe, LaneInvasionEventSerDe};
 use clap::Parser;
 use core::pin::Pin;
-use ego_vehicle_sensor_mock::stubbed_lane_invasion;
 use ego_vehicle_sensor_mock::{Args, SensorType, SensorUUri, SensorUpConfigFile};
 use serde::de::DeserializeOwned;
 use std::fs;
 use std::marker::PhantomData;
 use std::sync::Arc;
 use std::thread;
-use up_rust::{UListener, UMessage, UMessageBuilder, UPayloadFormat, UTransport};
+use up_rust::{UListener, UMessage, UTransport};
 use up_transport_zenoh::UPTransportZenoh;
-use carla_data_serde::{LaneInvasionEventSerDe};
 
 struct SensorListener<T> {
     msg_type: String,
@@ -52,7 +51,10 @@ where
                     println!("Deserialized just fine type: {}", self.msg_type);
                 }
                 Err(err) => {
-                    panic!("Unable to deserialize message of type: {}", self.msg_type);
+                    panic!(
+                        "Unable to deserialize message of type: {}, with error: {:?}",
+                        self.msg_type, err
+                    );
                 }
             }
         })
@@ -88,7 +90,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("{:?}", sensor_uuris);
 
-    let lane_invasion_listener: Arc<dyn UListener> = Arc::new(SensorListener::<LaneInvasionEventSerDe>::new("lane invasion"));
+    let lane_invasion_listener: Arc<dyn UListener> = Arc::new(SensorListener::<
+        LaneInvasionEventSerDe,
+    >::new("lane invasion"));
+    let collision_listener: Arc<dyn UListener> =
+        Arc::new(SensorListener::<CollisionEventSerDe>::new("collision"));
 
     for s in &sensor_uuris {
         match s.sensor_type {
@@ -102,6 +108,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             SensorType::Collision => {
                 println!("collision logic for role {}", s.role_name);
+                let uuri = s.uuri.clone();
+                transport
+                    .register_listener(&uuri, None, collision_listener.clone())
+                    .await
+                    .expect("Failed to send message for collision");
             }
             SensorType::ObstacleDetection => { /* ... */ }
             SensorType::Image => { /* ... */ }
