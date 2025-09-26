@@ -1,6 +1,7 @@
 use carla::road::element::{LaneMarking_Color, LaneMarking_LaneChange, LaneMarking_Type};
 use carla_data_serde::{
-    ActorSerDe, CollisionEventSerDe, LaneInvasionEventSerDe, LaneMarkingSerDe, Vector3DSerDe,
+    ActorSerDe, CollisionEventSerDe, LaneInvasionEventSerDe, LaneMarkingSerDe,
+    ObstacleDetectionEventSerDe, Vector3DSerDe,
 };
 use nalgebra::{Isometry3, Translation3};
 
@@ -17,8 +18,8 @@ pub fn stubbed_lane_invasion() -> LaneInvasionEventSerDe {
     }
 }
 
-pub fn stubbed_collision() -> CollisionEventSerDe {
-    let actor = ActorSerDe {
+pub fn stubbed_host_actor() -> ActorSerDe {
+    ActorSerDe {
         id: 0,
         type_id: "host".to_string(),
         display_id: "ego vehicle".to_string(),
@@ -34,9 +35,11 @@ pub fn stubbed_collision() -> CollisionEventSerDe {
             y: 0.2,
             z: 0.0,
         },
-    };
+    }
+}
 
-    let other_actor = ActorSerDe {
+pub fn stubbed_other_actor() -> ActorSerDe {
+    ActorSerDe {
         id: 1,
         type_id: "actor".to_string(),
         display_id: "actor vehicle".to_string(),
@@ -52,8 +55,12 @@ pub fn stubbed_collision() -> CollisionEventSerDe {
             y: 0.3,
             z: 0.0,
         },
-    };
+    }
+}
 
+pub fn stubbed_collision() -> CollisionEventSerDe {
+    let actor = stubbed_host_actor();
+    let other_actor = stubbed_other_actor();
     let normal_impulse = Vector3DSerDe {
         x: 2.0,
         y: 1.7,
@@ -64,5 +71,16 @@ pub fn stubbed_collision() -> CollisionEventSerDe {
         actor,
         other_actor: Some(other_actor),
         normal_impulse,
+    }
+}
+
+pub fn stubbed_obstacle_detection() -> ObstacleDetectionEventSerDe {
+    let actor = stubbed_host_actor();
+    let other_actor = stubbed_other_actor();
+
+    ObstacleDetectionEventSerDe {
+        actor,
+        other_actor,
+        distance: 40.0,
     }
 }
