@@ -1,4 +1,4 @@
-use carla_data_serde::{CollisionEventSerDe, LaneInvasionEventSerDe};
+use carla_data_serde::{CollisionEventSerDe, LaneInvasionEventSerDe, ObstacleDetectionEventSerDe};
 use clap::Parser;
 use core::pin::Pin;
 use ego_vehicle_sensor_mock::{Args, SensorType, SensorUUri, SensorUpConfigFile};
@@ -95,6 +95,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     >::new("lane invasion"));
     let collision_listener: Arc<dyn UListener> =
         Arc::new(SensorListener::<CollisionEventSerDe>::new("collision"));
+    let obstacle_detection_listener: Arc<dyn UListener> = Arc::new(SensorListener::<
+        ObstacleDetectionEventSerDe,
+    >::new("obstacle detection"));
 
     for s in &sensor_uuris {
         match s.sensor_type {
@@ -114,7 +117,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .await
                     .expect("Failed to send message for collision");
             }
-            SensorType::ObstacleDetection => { /* ... */ }
+            SensorType::ObstacleDetection => {
+                println!("obstacle detection logic for role {}", s.role_name);
+                let uuri = s.uuri.clone();
+                transport
+                    .register_listener(&uuri, None, obstacle_detection_listener.clone())
+                    .await
+                    .expect("Failed to send message for obstacle detection");
+
+                /* ... */
+            }
             SensorType::Image => { /* ... */ }
             SensorType::RadarMeasurement => { /* ... */ }
             SensorType::LidarMeasurement => { /* ... */ }
