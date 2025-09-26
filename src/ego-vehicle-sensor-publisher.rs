@@ -1,8 +1,9 @@
 use clap::Parser;
-use ego_vehicle_sensor_mock::stubbed_lane_invasion;
 use ego_vehicle_sensor_mock::{Args, SensorType, SensorUUri, SensorUpConfigFile};
+use ego_vehicle_sensor_mock::{stubbed_collision, stubbed_lane_invasion};
 use std::fs;
 use std::thread;
+use std::time::Duration;
 use up_rust::{UMessageBuilder, UPayloadFormat, UTransport};
 use up_transport_zenoh::UPTransportZenoh;
 
@@ -35,30 +36,44 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("{:?}", sensor_uuris);
 
-    for s in &sensor_uuris {
-        match s.sensor_type {
-            SensorType::LaneInvasion => {
-                println!("lane invasion logic for role {}", s.role_name);
-                let uuri = s.uuri.clone();
-                let payload = stubbed_lane_invasion();
-                let payload_ser = serde_json::to_vec(&payload)
-                    .expect("Unable to serialize payload for lane invasion");
-                let umsg = UMessageBuilder::publish(uuri)
-                    .build_with_payload(payload_ser, UPayloadFormat::UPAYLOAD_FORMAT_JSON)
-                    .expect("Unable to create publish message for lane invasion");
-                transport
-                    .send(umsg)
-                    .await
-                    .expect("Failed to send message for lane invasion");
+    loop {
+        for s in &sensor_uuris {
+            match s.sensor_type {
+                SensorType::LaneInvasion => {
+                    println!("lane invasion logic for role {}", s.role_name);
+                    let uuri = s.uuri.clone();
+                    let payload = stubbed_lane_invasion();
+                    let payload_ser = serde_json::to_vec(&payload)
+                        .expect("Unable to serialize payload for lane invasion");
+                    let umsg = UMessageBuilder::publish(uuri)
+                        .build_with_payload(payload_ser, UPayloadFormat::UPAYLOAD_FORMAT_JSON)
+                        .expect("Unable to create publish message for lane invasion");
+                    transport
+                        .send(umsg)
+                        .await
+                        .expect("Failed to send message for lane invasion");
+                }
+                SensorType::Collision => {
+                    println!("collision logic for role {}", s.role_name);
+                    let uuri = s.uuri.clone();
+                    let payload = stubbed_collision();
+                    let payload_ser = serde_json::to_vec(&payload)
+                        .expect("Unable to serialize payload for collision");
+                    let umsg = UMessageBuilder::publish(uuri)
+                        .build_with_payload(payload_ser, UPayloadFormat::UPAYLOAD_FORMAT_JSON)
+                        .expect("Unable to create publish message for collision");
+                    transport
+                        .send(umsg)
+                        .await
+                        .expect("Failed to send message for collision");
+                }
+                SensorType::ObstacleDetection => { /* ... */ }
+                SensorType::Image => { /* ... */ }
+                SensorType::RadarMeasurement => { /* ... */ }
+                SensorType::LidarMeasurement => { /* ... */ }
             }
-            SensorType::Collision => {
-                println!("collision logic for role {}", s.role_name);
-            }
-            SensorType::ObstacleDetection => { /* ... */ }
-            SensorType::Image => { /* ... */ }
-            SensorType::RadarMeasurement => { /* ... */ }
-            SensorType::LidarMeasurement => { /* ... */ }
         }
+        thread::sleep(Duration::from_millis(1000));
     }
 
     Ok(())
