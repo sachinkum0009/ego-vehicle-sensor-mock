@@ -1,8 +1,9 @@
+use carla::geom::Location as CarlaLocation;
 use carla::road::element::{LaneMarking_Color, LaneMarking_LaneChange, LaneMarking_Type};
-use carla::sensor::data::Color;
+use carla::sensor::data::{Color, LidarDetection as CarlaLidarDetection};
 use carla_data_serde::{
     ActorSerDe, CollisionEventSerDe, ImageEventSerBorrowed, LaneInvasionEventSerDe,
-    LaneMarkingSerDe, ObstacleDetectionEventSerDe, Vector3DSerDe,
+    LaneMarkingSerDe, LidarMeasurementSerBorrowed, ObstacleDetectionEventSerDe, Vector3DSerDe,
 };
 use nalgebra::{Isometry3, Translation3};
 
@@ -141,5 +142,59 @@ pub fn stubbed_image() -> ImageEventSerBorrowed<'static> {
         is_empty: PIXELS.is_empty(),
         fov_angle: 90.0,
         array: view,
+    }
+}
+
+pub fn stubbed_lidar() -> LidarMeasurementSerBorrowed<'static> {
+    // A tiny static set of detections so we can return a &'static [..]
+    static DETECTIONS: [CarlaLidarDetection; 5] = [
+        CarlaLidarDetection {
+            point: CarlaLocation {
+                x: 1.0,
+                y: 0.0,
+                z: 0.5,
+            },
+            intensity: 0.2,
+        },
+        CarlaLidarDetection {
+            point: CarlaLocation {
+                x: 1.5,
+                y: 0.2,
+                z: 0.45,
+            },
+            intensity: 0.5,
+        },
+        CarlaLidarDetection {
+            point: CarlaLocation {
+                x: 2.0,
+                y: -0.3,
+                z: 0.55,
+            },
+            intensity: 0.8,
+        },
+        CarlaLidarDetection {
+            point: CarlaLocation {
+                x: 0.5,
+                y: 1.0,
+                z: 0.6,
+            },
+            intensity: 0.3,
+        },
+        CarlaLidarDetection {
+            point: CarlaLocation {
+                x: -0.2,
+                y: -0.6,
+                z: 0.4,
+            },
+            intensity: 0.9,
+        },
+    ];
+
+    LidarMeasurementSerBorrowed {
+        horizontal_angle: 0.0, // stubbed sweep angle (radians)
+        channel_count: 2,      // stubbed channel count
+        len: DETECTIONS.len(),
+        is_empty: DETECTIONS.is_empty(),
+        detections: &DETECTIONS,
     }
 }
