@@ -1,9 +1,12 @@
 use carla::geom::Location as CarlaLocation;
 use carla::road::element::{LaneMarking_Color, LaneMarking_LaneChange, LaneMarking_Type};
-use carla::sensor::data::{Color, LidarDetection as CarlaLidarDetection};
+use carla::sensor::data::{
+    Color, LidarDetection as CarlaLidarDetection, RadarDetection as CarlaRadarDetection,
+};
 use carla_data_serde::{
     ActorSerDe, CollisionEventSerDe, ImageEventSerBorrowed, LaneInvasionEventSerDe,
-    LaneMarkingSerDe, LidarMeasurementSerBorrowed, ObstacleDetectionEventSerDe, Vector3DSerDe,
+    LaneMarkingSerDe, LidarMeasurementSerBorrowed, ObstacleDetectionEventSerDe,
+    RadarMeasurementSerBorrowed, Vector3DSerDe,
 };
 use nalgebra::{Isometry3, Translation3};
 
@@ -196,5 +199,42 @@ pub fn stubbed_lidar() -> LidarMeasurementSerBorrowed<'static> {
         len: DETECTIONS.len(),
         is_empty: DETECTIONS.is_empty(),
         detections: &DETECTIONS,
+    }
+}
+
+pub fn stubbed_radar() -> RadarMeasurementSerBorrowed<'static> {
+    // Small static set so we can return a &'static [..]
+    static DETECTIONS: [CarlaRadarDetection; 4] = [
+        CarlaRadarDetection {
+            velocity: 12.5,
+            azimuth: 0.05,
+            altitude: -0.01,
+            depth: 25.0,
+        },
+        CarlaRadarDetection {
+            velocity: -3.2,
+            azimuth: -0.10,
+            altitude: 0.00,
+            depth: 32.7,
+        },
+        CarlaRadarDetection {
+            velocity: 5.8,
+            azimuth: 0.30,
+            altitude: 0.02,
+            depth: 18.4,
+        },
+        CarlaRadarDetection {
+            velocity: 0.0,
+            azimuth: 0.00,
+            altitude: 0.00,
+            depth: 10.0,
+        },
+    ];
+
+    RadarMeasurementSerBorrowed {
+        detection_amount: DETECTIONS.len(),
+        detections: &DETECTIONS,
+        len: DETECTIONS.len(),
+        is_empty: DETECTIONS.is_empty(),
     }
 }

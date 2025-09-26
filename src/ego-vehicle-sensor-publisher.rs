@@ -2,7 +2,7 @@ use clap::Parser;
 use ego_vehicle_sensor_mock::{Args, SensorType, SensorUUri, SensorUpConfigFile};
 use ego_vehicle_sensor_mock::{
     stubbed_collision, stubbed_image, stubbed_lane_invasion, stubbed_lidar,
-    stubbed_obstacle_detection,
+    stubbed_obstacle_detection, stubbed_radar,
 };
 use std::fs;
 use std::thread;
@@ -98,7 +98,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .await
                         .expect("Failed to send message for image");
                 }
-                SensorType::RadarMeasurement => { /* ... */ }
+                SensorType::RadarMeasurement => {
+                    println!("radar logic for role {}", s.role_name);
+                    let uuri = s.uuri.clone();
+                    let payload = stubbed_radar();
+                    let payload_ser = serde_json::to_vec(&payload)
+                        .expect("Unable to serialize payload for radar");
+                    let umsg = UMessageBuilder::publish(uuri)
+                        .build_with_payload(payload_ser, UPayloadFormat::UPAYLOAD_FORMAT_JSON)
+                        .expect("Unable to create publish message for radar");
+                    transport
+                        .send(umsg)
+                        .await
+                        .expect("Failed to send message for radar");
+                }
                 SensorType::LidarMeasurement => {
                     println!("lidar logic for role {}", s.role_name);
                     let uuri = s.uuri.clone();
