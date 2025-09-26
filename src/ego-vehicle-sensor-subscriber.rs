@@ -1,6 +1,6 @@
 use carla_data_serde::{
     CollisionEventSerDe, ImageEventSerDe, LaneInvasionEventSerDe, LidarMeasurementSerDe,
-    ObstacleDetectionEventSerDe,
+    ObstacleDetectionEventSerDe, RadarMeasurementSerDe,
 };
 use clap::Parser;
 use core::pin::Pin;
@@ -105,6 +105,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(SensorListener::<ImageEventSerDe>::new("image"));
     let lidar_listener: Arc<dyn UListener> =
         Arc::new(SensorListener::<LidarMeasurementSerDe>::new("lidar"));
+    let radar_listener: Arc<dyn UListener> =
+        Arc::new(SensorListener::<RadarMeasurementSerDe>::new("radar"));
 
     for s in &sensor_uuris {
         match s.sensor_type {
@@ -140,7 +142,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .await
                     .expect("Failed to send message for image");
             }
-            SensorType::RadarMeasurement => { /* ... */ }
+            SensorType::RadarMeasurement => {
+                println!("radar logic for role {}", s.role_name);
+                let uuri = s.uuri.clone();
+                transport
+                    .register_listener(&uuri, None, radar_listener.clone())
+                    .await
+                    .expect("Failed to send message for radar");
+            }
             SensorType::LidarMeasurement => {
                 println!("lidar logic for role {}", s.role_name);
                 let uuri = s.uuri.clone();
