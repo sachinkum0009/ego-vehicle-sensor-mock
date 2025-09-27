@@ -5,9 +5,9 @@
     {
       sensor_type: "LaneInvasion",
       role_name: "lane_invasion_1",
-      uuri_authority_name: "hpc",
-      uuri_ue_id: 1,
-      uuri_ue_version_major: 1,
+      uuri_authority_name: "EGOVehicle",
+      uuri_ue_id: 0,
+      uuri_ue_version_major: 2,
       uuri_resource_id: 0x8010,
     },
 
@@ -15,9 +15,9 @@
     {
       sensor_type: "Collision",
       role_name: "collision_1",
-      uuri_authority_name: "hpc",
-      uuri_ue_id: 2,
-      uuri_ue_version_major: 1,
+      uuri_authority_name: "EGOVehicle",
+      uuri_ue_id: 0,
+      uuri_ue_version_major: 2,
       uuri_resource_id: 0x8011,
     },
 
@@ -25,9 +25,9 @@
     {
       sensor_type: "ObstacleDetection",
       role_name: "obstacle_detection_1",
-      uuri_authority_name: "hpc",
-      uuri_ue_id: 3,
-      uuri_ue_version_major: 1,
+      uuri_authority_name: "EGOVehicle",
+      uuri_ue_id: 0,
+      uuri_ue_version_major: 2,
       uuri_resource_id: 0x8012,
     },
 
@@ -35,8 +35,8 @@
     {
       sensor_type: "Image",
       role_name: "front_camera",
-      uuri_authority_name: "hpc",
-      uuri_ue_id: 4,
+      uuri_authority_name: "EGOVehicle",
+      uuri_ue_id: 0,
       uuri_ue_version_major: 2,
       uuri_resource_id: 0x8013,
     },
@@ -45,9 +45,9 @@
     {
       sensor_type: "RadarMeasurement",
       role_name: "front_radar",
-      uuri_authority_name: "hpc",
-      uuri_ue_id: 5,
-      uuri_ue_version_major: 1,
+      uuri_authority_name: "EGOVehicle",
+      uuri_ue_id: 0,
+      uuri_ue_version_major: 2,
       uuri_resource_id: 0x8014,
     },
 
@@ -55,9 +55,9 @@
     {
       sensor_type: "LidarMeasurement",
       role_name: "roof_lidar",
-      uuri_authority_name: "hpc",
-      uuri_ue_id: 6,
-      uuri_ue_version_major: 3,
+      uuri_authority_name: "EGOVehicle",
+      uuri_ue_id: 0,
+      uuri_ue_version_major: 2,
       uuri_resource_id: 0x8015,
     },
   ],
