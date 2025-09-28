@@ -9,6 +9,7 @@ pub enum SensorType {
     Image,
     RadarMeasurement,
     LidarMeasurement,
+    ImuMeasurement,
 }
 
 #[derive(Serialize, Deserialize)]

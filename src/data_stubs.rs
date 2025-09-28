@@ -6,7 +6,7 @@ use carla::sensor::data::{
 use carla_data_serde::{
     ActorSerDe, CollisionEventSerDe, ImageEventSerBorrowed, LaneInvasionEventSerDe,
     LaneMarkingSerDe, LidarMeasurementSerBorrowed, ObstacleDetectionEventSerDe,
-    RadarMeasurementSerBorrowed, Vector3DSerDe,
+    RadarMeasurementSerBorrowed, Vector3DSerDe, ImuMeasurementSerDe,
 };
 use nalgebra::{Isometry3, Translation3};
 
@@ -236,5 +236,21 @@ pub fn stubbed_radar() -> RadarMeasurementSerBorrowed<'static> {
         detections: &DETECTIONS,
         len: DETECTIONS.len(),
         is_empty: DETECTIONS.is_empty(),
+    }
+}
+
+pub fn stubbed_imu_measurement() -> ImuMeasurementSerDe {
+    ImuMeasurementSerDe {
+        accelerometer: Vector3DSerDe {
+            x: 0.2,
+            y: -0.1,
+            z: 9.81,
+        },
+        gyroscope: Vector3DSerDe {
+            x: 0.01,
+            y: -0.02,
+            z: 0.005,
+        },
+        compass: 1.57, // ~90° if interpreted as radians
     }
 }
