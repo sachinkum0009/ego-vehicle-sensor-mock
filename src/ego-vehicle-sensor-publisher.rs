@@ -9,9 +9,15 @@ use std::thread;
 use std::time::Duration;
 use up_rust::{UMessageBuilder, UPayloadFormat, UTransport};
 use up_transport_zenoh::UPTransportZenoh;
+use log;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Use RUST_LOG env var, default to "info" if not set
+    env_logger::Builder::from_env(
+        env_logger::Env::default()
+    ).init();
+
     let args = Args::parse();
 
     let text = fs::read_to_string(&args.config)?;
@@ -46,6 +52,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     println!("lane invasion logic for role {}", s.role_name);
                     let uuri = s.uuri.clone();
                     let payload = stubbed_lane_invasion();
+                    log::info!("lane invasion payload:\n{payload:?}");
                     let payload_ser = serde_json::to_vec(&payload)
                         .expect("Unable to serialize payload for lane invasion");
                     let umsg = UMessageBuilder::publish(uuri)
@@ -60,6 +67,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     println!("collision logic for role {}", s.role_name);
                     let uuri = s.uuri.clone();
                     let payload = stubbed_collision();
+                    log::info!("collision payload:\n{payload:?}");
                     let payload_ser = serde_json::to_vec(&payload)
                         .expect("Unable to serialize payload for collision");
                     let umsg = UMessageBuilder::publish(uuri)
@@ -74,6 +82,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     println!("obstacle detection logic for role {}", s.role_name);
                     let uuri = s.uuri.clone();
                     let payload = stubbed_obstacle_detection();
+                    log::info!("obstacle detection payload:\n{payload:?}");
                     let payload_ser = serde_json::to_vec(&payload)
                         .expect("Unable to serialize payload for obstacle detection");
                     let umsg = UMessageBuilder::publish(uuri)
@@ -88,6 +97,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     println!("image logic for role {}", s.role_name);
                     let uuri = s.uuri.clone();
                     let payload = stubbed_image();
+                    log::info!("image payload:\n{payload:?}");
                     let payload_ser = serde_json::to_vec(&payload)
                         .expect("Unable to serialize payload for image");
                     let umsg = UMessageBuilder::publish(uuri)
@@ -102,6 +112,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     println!("radar logic for role {}", s.role_name);
                     let uuri = s.uuri.clone();
                     let payload = stubbed_radar();
+                    log::info!("radar payload:\n{payload:?}");
                     let payload_ser = serde_json::to_vec(&payload)
                         .expect("Unable to serialize payload for radar");
                     let umsg = UMessageBuilder::publish(uuri)
@@ -116,6 +127,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     println!("lidar logic for role {}", s.role_name);
                     let uuri = s.uuri.clone();
                     let payload = stubbed_lidar();
+                    log::info!("lidar payload:\n{payload:?}");
                     let payload_ser = serde_json::to_vec(&payload)
                         .expect("Unable to serialize payload for lidar");
                     let umsg = UMessageBuilder::publish(uuri)

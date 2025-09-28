@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::thread;
 use up_rust::{UListener, UMessage, UTransport};
 use up_transport_zenoh::UPTransportZenoh;
+use log;
 
 struct SensorListener<T> {
     msg_type: String,
@@ -29,7 +30,7 @@ impl<T> SensorListener<T> {
 
 impl<T> UListener for SensorListener<T>
 where
-    T: DeserializeOwned + Send + 'static, // 'static implied by DeserializeOwned; Send is usually wise
+    T: std::fmt::Debug + DeserializeOwned + Send + 'static, // 'static implied by DeserializeOwned; Send is usually wise
 {
     fn on_receive<'life0, 'async_trait>(
         &'life0 self,
@@ -50,8 +51,10 @@ where
             match serde_json::from_slice::<T>(bytes) {
                 Ok(payload) => {
                     // use `payload` here; avoid holding it across any `.await`
-                    let _ = &payload;
+                    let p = &payload;
                     println!("Deserialized just fine type: {}", self.msg_type);
+
+                    log::info!("Payload contents for type: {} is \n{:?}", self.msg_type, p);
                 }
                 Err(err) => {
                     panic!(
@@ -66,6 +69,11 @@ where
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Use RUST_LOG env var, default to "info" if not set
+    env_logger::Builder::from_env(
+        env_logger::Env::default()
+    ).init();
+
     let args = Args::parse();
 
     let text = fs::read_to_string(&args.config)?;
