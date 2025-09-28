@@ -60,5 +60,15 @@
       uuri_ue_version_major: 2,
       uuri_resource_id: 0x8015,
     },
+
+    // 7) ImuMeasurement
+    {
+      sensor_type: "ImuMeasurement",
+      role_name: "ego_imu",
+      uuri_authority_name: "EGOVehicle",
+      uuri_ue_id: 0,
+      uuri_ue_version_major: 2,
+      uuri_resource_id: 0x8016,
+    },
   ],
 }

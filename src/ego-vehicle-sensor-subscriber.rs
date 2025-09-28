@@ -1,6 +1,6 @@
 use carla_data_serde::{
     CollisionEventSerDe, ImageEventSerDe, LaneInvasionEventSerDe, LidarMeasurementSerDe,
-    ObstacleDetectionEventSerDe, RadarMeasurementSerDe,
+    ObstacleDetectionEventSerDe, RadarMeasurementSerDe, ImuMeasurementSerDe,
 };
 use clap::Parser;
 use core::pin::Pin;
@@ -115,6 +115,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(SensorListener::<LidarMeasurementSerDe>::new("lidar"));
     let radar_listener: Arc<dyn UListener> =
         Arc::new(SensorListener::<RadarMeasurementSerDe>::new("radar"));
+    let imu_listener: Arc<dyn UListener> =
+        Arc::new(SensorListener::<ImuMeasurementSerDe>::new("imu"));
 
     for s in &sensor_uuris {
         match s.sensor_type {
@@ -165,6 +167,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .register_listener(&uuri, None, lidar_listener.clone())
                     .await
                     .expect("Failed to send message for lidar");
+            }
+            SensorType::ImuMeasurement => {
+                println!("imu measurement logic for role {}", s.role_name);
+                let uuri = s.uuri.clone();
+                transport
+                    .register_listener(&uuri, None, imu_listener.clone())
+                    .await
+                    .expect("Failed to send message for imu");
             }
         }
     }
