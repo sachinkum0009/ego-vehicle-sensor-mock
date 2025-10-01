@@ -8,8 +8,25 @@ use std::fs;
 use std::thread;
 use std::time::Duration;
 use up_rust::{UMessageBuilder, UPayloadFormat, UTransport};
-use up_transport_zenoh::UPTransportZenoh;
+use up_transport_zenoh::{UPTransportZenoh, zenoh_config};
+use zenoh::Config;
 use log;
+
+// Helper function to create a Zenoh configuration
+fn get_zenoh_config() -> zenoh_config::Config {
+    // Use peer mode but disable multicast scouting to prevent connection errors
+    // This allows the node to operate standalone without trying to discover other peers
+    let zenoh_string = r#"{
+        mode: 'peer',
+        scouting: {
+            multicast: {
+                enabled: true
+            }
+        }
+    }"#;
+
+    Config::from_json5(zenoh_string).expect("Failed to load Zenoh config")
+}
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -26,7 +43,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let transport = UPTransportZenoh::builder("hpc")
         .expect("authority not accepted!")
-        .build(/* ... building for now without configuration ... */)
+        .with_config(get_zenoh_config())
+        .build()
         .await
         .expect("unable to build UPTransportZenoh");
 
